@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['BUILD_READY', 'source/**', '.github/workflows/android.yml']
+    paths: ['BUILD_READY', 'source/**', 'patches/**', '.github/workflows/android.yml']
 permissions:
   contents: read
 jobs:
@@ -19,6 +19,8 @@ jobs:
           echo 'dd0da46d71bba7123c0e66b5d996d7c5d3e0c6c1c4dc25ec2fc94f91ecf86371  source/SmartPropertyLens-v0.2.7.zip' | sha256sum --check
           mkdir project
           unzip -q source/SmartPropertyLens-v0.2.7.zip -d project
+      - name: Apply v0.2.8 verified parser patch
+        run: python3 patches/v0.2.8.py project
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -56,7 +58,7 @@ jobs:
         run: $ANDROID_HOME/build-tools/35.0.0/apksigner verify --verbose --print-certs project/app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: SmartPropertyLens-v0.2.7-test-APK
+          name: SmartPropertyLens-v0.2.8-test-APK
           path: project/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Build permanently signed release if key configured
@@ -76,6 +78,6 @@ jobs:
           $ANDROID_HOME/build-tools/35.0.0/apksigner verify --verbose app/build/outputs/apk/release/app-release.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: SmartPropertyLens-v0.2.7-release-APK
+          name: SmartPropertyLens-v0.2.8-release-APK
           path: project/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: ignore
