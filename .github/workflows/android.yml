@@ -21,6 +21,8 @@ jobs:
           unzip -q source/SmartPropertyLens-v0.2.7.zip -d project
       - name: Apply v0.2.8 verified parser patch
         run: python3 patches/v0.2.8.py project
+      - name: Apply v0.2.9 radius-search patch
+        run: python3 payload/v0.2.9.py project
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -54,11 +56,13 @@ jobs:
       - name: Build installable test APK
         working-directory: project
         run: gradle --no-daemon :app:assembleDebug
+      - name: Verify packaged coordinate database
+        run: python3 project/tools/verify_apk_seed.py project/app/build/outputs/apk/debug/app-debug.apk project/app/src/main/assets
       - name: Verify signature
         run: $ANDROID_HOME/build-tools/35.0.0/apksigner verify --verbose --print-certs project/app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: SmartPropertyLens-v0.2.8-test-APK
+          name: SmartPropertyLens-v0.2.9-test-APK
           path: project/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Build permanently signed release if key configured
@@ -78,6 +82,6 @@ jobs:
           $ANDROID_HOME/build-tools/35.0.0/apksigner verify --verbose app/build/outputs/apk/release/app-release.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: SmartPropertyLens-v0.2.8-release-APK
+          name: SmartPropertyLens-v0.2.9-release-APK
           path: project/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: ignore
