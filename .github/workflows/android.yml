@@ -11,11 +11,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Verify and unpack exact v0.2.2 source
+      - name: Verify and unpack exact v0.2.3 source
         run: |
-          echo '3e2f7db9e7ccf9443eb4c5d3f13b02a6167d85b3b89e67c75709ff3c20dfabc6  source/SmartPropertyLens-v0.2.2.zip' | sha256sum --check
+          mkdir -p source
+          base64 --decode payload/SmartPropertyLens-v0.2.3.zip.b64 > source/SmartPropertyLens-v0.2.3.zip
+          echo '8caf48787cb565bbcd0e16373bfc3986fe6aacf26bce7c3173b9fb065ab42eb2  source/SmartPropertyLens-v0.2.3.zip' | sha256sum --check
           mkdir project
-          unzip -q source/SmartPropertyLens-v0.2.2.zip -d project
+          unzip -q source/SmartPropertyLens-v0.2.3.zip -d project
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -50,7 +52,7 @@ jobs:
         run: $ANDROID_HOME/build-tools/35.0.0/apksigner verify --verbose --print-certs project/app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: SmartPropertyLens-v0.2.2-test-APK
+          name: SmartPropertyLens-v0.2.3-test-APK
           path: project/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Build permanently signed release if key configured
@@ -70,6 +72,6 @@ jobs:
           $ANDROID_HOME/build-tools/35.0.0/apksigner verify --verbose app/build/outputs/apk/release/app-release.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: SmartPropertyLens-v0.2.2-release-APK
+          name: SmartPropertyLens-v0.2.3-release-APK
           path: project/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: ignore
