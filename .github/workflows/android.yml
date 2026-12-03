@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['BUILD_READY']
+    paths: ['BUILD_READY', 'source/**', '.github/workflows/android.yml']
 permissions:
   contents: read
 jobs:
@@ -11,6 +11,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Verify and unpack exact v0.2.0 source
+        run: |
+          echo 'b15cf38b823d90be9886608da765734c6ea1b8e10eb84d8c1f5f67521e86d43b  source/SmartPropertyLens-v0.2.0.zip' | sha256sum --check
+          mkdir project
+          unzip -q source/SmartPropertyLens-v0.2.0.zip -d project
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -20,15 +25,36 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - run: bash tests/run.sh
-      - run: gradle --no-daemon :app:assembleDebug :app:assembleRelease
-      - name: Verify installable test APK
-        run: $ANDROID_HOME/build-tools/35.0.0/apksigner verify --verbose --print-certs app/build/outputs/apk/debug/app-debug.apk
+      - name: Run core tests
+        working-directory: project
+        run: bash tests/run.sh
+      - name: Build installable test APK
+        working-directory: project
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Verify signature
+        run: $ANDROID_HOME/build-tools/35.0.0/apksigner verify --verbose --print-certs project/app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: SmartPropertyLens-v0.2.0-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: SmartPropertyLens-v0.2.0-test-APK
+          path: project/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - name: Build permanently signed release if key configured
+        working-directory: project
+        env:
+          KEY_B64: ${{ secrets.PROPERTYLENS_KEYSTORE_BASE64 }}
+          PROPERTYLENS_STORE_PASSWORD: ${{ secrets.PROPERTYLENS_STORE_PASSWORD }}
+          PROPERTYLENS_KEY_ALIAS: ${{ secrets.PROPERTYLENS_KEY_ALIAS }}
+          PROPERTYLENS_KEY_PASSWORD: ${{ secrets.PROPERTYLENS_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEY_B64" ]; then echo 'Permanent signing key not configured; release skipped'; exit 0; fi
+          umask 077
+          export PROPERTYLENS_KEYSTORE="$RUNNER_TEMP/propertylens.p12"
+          trap 'rm -f "$PROPERTYLENS_KEYSTORE"' EXIT
+          printf '%s' "$KEY_B64" | base64 --decode > "$PROPERTYLENS_KEYSTORE"
+          gradle --no-daemon :app:assembleRelease
+          $ANDROID_HOME/build-tools/35.0.0/apksigner verify --verbose app/build/outputs/apk/release/app-release.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: SmartPropertyLens-v0.2.0-unsigned
-          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          name: SmartPropertyLens-v0.2.0-release-APK
+          path: project/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: ignore
