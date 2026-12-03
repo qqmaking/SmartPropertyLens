@@ -23,6 +23,19 @@ jobs:
         run: python3 patches/v0.2.8.py project
       - name: Apply v0.2.9 radius-search patch
         run: python3 payload/v0.2.9.py project
+      - name: Prevent Android asset gzip expansion
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path('project')
+          paths = ['tools/fetch_taichung_seed.py', 'tools/verify_apk_seed.py', 'app/src/main/java/tw/propertylens/app/AddressAutoSync.java']
+          for rel in paths:
+              p = root / rel
+              s = p.read_text(encoding='utf-8')
+              if 'taichung_seed.csv.gz' not in s:
+                  raise SystemExit(f'Missing expected seed reference: {rel}')
+              p.write_text(s.replace('taichung_seed.csv.gz', 'taichung_seed.bin'), encoding='utf-8')
+          PY
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
