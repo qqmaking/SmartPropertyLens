@@ -38,6 +38,8 @@ jobs:
           PY
       - name: Apply v0.2.10 prebuilt SQLite patch
         run: python3 payload/v0.2.10.py project
+      - name: Apply v0.2.11 historical sales patch
+        run: python3 payload/v0.2.11.py project
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -71,6 +73,9 @@ jobs:
       - name: Build and validate indexed SQLite database
         working-directory: project
         run: python3 tools/prepare_sqlite_seed.py app/src/main/assets
+      - name: Download and verify official historical sales database
+        working-directory: project
+        run: python3 tools/prepare_sales_seed.py app/src/main/assets
       - name: Build installable test APK
         working-directory: project
         run: gradle --no-daemon :app:assembleDebug
@@ -80,7 +85,7 @@ jobs:
         run: $ANDROID_HOME/build-tools/35.0.0/apksigner verify --verbose --print-certs project/app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: SmartPropertyLens-v0.2.10-test-APK
+          name: SmartPropertyLens-v0.2.11-test-APK
           path: project/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Build permanently signed release if key configured
@@ -100,6 +105,6 @@ jobs:
           $ANDROID_HOME/build-tools/35.0.0/apksigner verify --verbose app/build/outputs/apk/release/app-release.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: SmartPropertyLens-v0.2.10-release-APK
+          name: SmartPropertyLens-v0.2.11-release-APK
           path: project/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: ignore
