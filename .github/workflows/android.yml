@@ -9,15 +9,16 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Verify and unpack exact v0.2.5 source
+      - name: Verify and unpack exact v0.2.6 source
         run: |
           mkdir -p source
-          base64 --decode payload/SmartPropertyLens-v0.2.5.zip.b64 > source/SmartPropertyLens-v0.2.5.zip
-          echo 'd4de2d4e37a48f8ad876351abff83dee76dd9e2274f48afe7eba901c96d27244  source/SmartPropertyLens-v0.2.5.zip' | sha256sum --check
+          base64 --decode payload/SmartPropertyLens-v0.2.6.zip.b64 > source/SmartPropertyLens-v0.2.6.zip
+          echo 'fee6f0889c992181fbb19269f6ac8b91fc8448cd31433787ef563a4aa83506a9  source/SmartPropertyLens-v0.2.6.zip' | sha256sum --check
           mkdir project
-          unzip -q source/SmartPropertyLens-v0.2.5.zip -d project
+          unzip -q source/SmartPropertyLens-v0.2.6.zip -d project
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -45,6 +46,9 @@ jobs:
       - name: Run core tests
         working-directory: project
         run: bash tests/run.sh
+      - name: Download and validate full official Taichung coordinate seed
+        working-directory: project
+        run: python3 tools/fetch_taichung_seed.py
       - name: Build installable test APK
         working-directory: project
         run: gradle --no-daemon :app:assembleDebug
@@ -52,7 +56,7 @@ jobs:
         run: $ANDROID_HOME/build-tools/35.0.0/apksigner verify --verbose --print-certs project/app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: SmartPropertyLens-v0.2.5-test-APK
+          name: SmartPropertyLens-v0.2.6-test-APK
           path: project/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Build permanently signed release if key configured
@@ -72,6 +76,6 @@ jobs:
           $ANDROID_HOME/build-tools/35.0.0/apksigner verify --verbose app/build/outputs/apk/release/app-release.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: SmartPropertyLens-v0.2.5-release-APK
+          name: SmartPropertyLens-v0.2.6-release-APK
           path: project/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: ignore
