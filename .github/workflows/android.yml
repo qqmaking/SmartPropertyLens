@@ -48,6 +48,18 @@ jobs:
         run: python3 payload/v0.2.14.py project
       - name: Apply v0.2.15 multimodel vision and optional VPS patch
         run: python3 payload/v0.2.15.py project
+      - name: Correct Geospatial API compatibility method
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('project/app/src/main/java/tw/propertylens/app/LocalArActivity.java')
+          s = p.read_text(encoding='utf-8')
+          old = 'created.checkGeospatialModeSupported(Config.GeospatialMode.ENABLED)'
+          new = 'created.isGeospatialModeSupported(Config.GeospatialMode.ENABLED)'
+          assert s.count(old) == 1, 'Unexpected Geospatial API source'
+          p.write_text(s.replace(old, new), encoding='utf-8')
+          print('Verified ARCore Session.isGeospatialModeSupported API correction')
+          PY
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
