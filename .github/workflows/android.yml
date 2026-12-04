@@ -90,10 +90,15 @@ jobs:
       - name: Preflight Android and ARCore compilation
         working-directory: project
         run: gradle --no-daemon :app:compileDebugJavaWithJavac
+      - name: Pin compatible Python for ONNX Runtime 1.23.2
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
       - name: Verify RTMDet, DA3 and PP-OCRv5 model weights and CPU inference
         working-directory: project
         run: |
-          python3 -m venv "$RUNNER_TEMP/vision-venv"
+          python --version
+          python -m venv "$RUNNER_TEMP/vision-venv"
           "$RUNNER_TEMP/vision-venv/bin/python" -m pip install 'onnxruntime==1.23.2' 'numpy==2.2.6' 'PyYAML==6.0.2'
           "$RUNNER_TEMP/vision-venv/bin/python" tools/prepare_vision_models.py app/src/main/assets
       - name: Download and validate full official Taichung coordinate seed
