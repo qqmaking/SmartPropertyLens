@@ -46,6 +46,8 @@ jobs:
         run: python3 payload/v0.2.13.py project
       - name: Apply v0.2.14 native ARCore and depth anchor patch
         run: python3 payload/v0.2.14.py project
+      - name: Apply v0.2.15 multimodel vision and optional VPS patch
+        run: python3 payload/v0.2.15.py project
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -76,6 +78,12 @@ jobs:
       - name: Preflight Android and ARCore compilation
         working-directory: project
         run: gradle --no-daemon :app:compileDebugJavaWithJavac
+      - name: Verify RTMDet, DA3 and PP-OCRv5 model weights and CPU inference
+        working-directory: project
+        run: |
+          python3 -m venv "$RUNNER_TEMP/vision-venv"
+          "$RUNNER_TEMP/vision-venv/bin/python" -m pip install 'onnxruntime==1.23.2' 'numpy==2.2.6' 'PyYAML==6.0.2'
+          "$RUNNER_TEMP/vision-venv/bin/python" tools/prepare_vision_models.py app/src/main/assets
       - name: Download and validate full official Taichung coordinate seed
         working-directory: project
         run: python3 tools/fetch_taichung_seed.py
@@ -90,16 +98,19 @@ jobs:
         run: gradle --no-daemon :app:assembleDebug
       - name: Verify packaged coordinate database
         run: python3 project/tools/verify_apk_seed.py project/app/build/outputs/apk/debug/app-debug.apk project/app/src/main/assets
+      - name: Verify packaged model weights and ARM64 inference libraries
+        run: python3 project/tools/verify_vision_apk.py project/app/build/outputs/apk/debug/app-debug.apk project/app/src/main/assets
       - name: Verify signature
         run: $ANDROID_HOME/build-tools/35.0.0/apksigner verify --verbose --print-certs project/app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: SmartPropertyLens-v0.2.14-test-APK
+          name: SmartPropertyLens-v0.2.15-test-APK
           path: project/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Build permanently signed release if key configured
         working-directory: project
         env:
+          PROPERTYLENS_VPS_ENABLED: ${{ vars.PROPERTYLENS_VPS_ENABLED }}
           KEY_B64: ${{ secrets.PROPERTYLENS_KEYSTORE_BASE64 }}
           PROPERTYLENS_STORE_PASSWORD: ${{ secrets.PROPERTYLENS_STORE_PASSWORD }}
           PROPERTYLENS_KEY_ALIAS: ${{ secrets.PROPERTYLENS_KEY_ALIAS }}
@@ -111,9 +122,10 @@ jobs:
           trap 'rm -f "$PROPERTYLENS_KEYSTORE"' EXIT
           printf '%s' "$KEY_B64" | base64 --decode > "$PROPERTYLENS_KEYSTORE"
           gradle --no-daemon :app:assembleRelease
+          python3 tools/verify_vision_apk.py app/build/outputs/apk/release/app-release.apk app/src/main/assets
           $ANDROID_HOME/build-tools/35.0.0/apksigner verify --verbose app/build/outputs/apk/release/app-release.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: SmartPropertyLens-v0.2.14-release-APK
+          name: SmartPropertyLens-v0.2.15-release-APK
           path: project/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: ignore
